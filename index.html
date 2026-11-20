@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3D-studio – visualisera dina idéer</title>
+<title>3D-visaren – visualisera dina idéer</title>
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color-scheme:dark;background:#10141d;color:#e9edf4}*{box-sizing:border-box}
 body{margin:0}header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #2a3342;background:#181e2a;gap:12px}
@@ -28,7 +28,7 @@ kbd{font-size:11px;color:#b0bdd0}
 </style>
 </head>
 <body>
-<header><div><h1>3D-studio <small>· experimentverkstad</small></h1></div><div class="buttons"><button id="addDemo">+ Exempel</button><button class="primary" id="openBtn">+ Öppna STL / GLB</button></div></header>
+<header><div><h1>3D-visaren <small>· experimentverkstad</small></h1></div><div class="buttons"><button id="addDemo">+ Exempel</button><button class="primary" id="openBtn">+ Öppna STL / GLB</button></div></header>
 <main>
 <div id="stage"><div id="canvas"></div><div id="drop"></div>
 <div id="empty"><strong>Din 3D-scen</strong>Öppna STL- eller GLB-filer, eller börja med en exempelform.</div>
@@ -207,7 +207,7 @@ $('bgInput').onchange=e=>{
 };
 $('bg').onchange=e=>{if(bgImage)clearBackground();else scene.background=new THREE.Color(e.target.value==='light'?'#dde4ed':'#121824')};
 $('light').oninput=e=>{key.intensity=Number(e.target.value)};
-$('shot').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='3d-studio.png';a.href=renderer.domElement.toDataURL('image/png');a.click()};
+$('shot').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='3d-visaren.png';a.href=renderer.domElement.toDataURL('image/png');a.click()};
 renderer.domElement.addEventListener('pointerup',e=>{if(transform.dragging)return;const bounds=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-bounds.left)/bounds.width*2-1,-(e.clientY-bounds.top)/bounds.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(items,true)[0];if(hit){let object=hit.object;while(object&&!items.includes(object))object=object.parent;if(object)choose(object)}});
 window.addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(document.activeElement.tagName))return;if(e.key==='Escape')choose(null);if(e.key==='Delete'&&selected)$('deleteBtn').click()});
 notify('Tips: lägg till en exempelform eller öppna en STL- eller GLB-fil.');

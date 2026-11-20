@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>STL-studio – visualisera dina idéer</title>
+<title>3D-studio – visualisera dina idéer</title>
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color-scheme:dark;background:#10141d;color:#e9edf4}*{box-sizing:border-box}
 body{margin:0}header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #2a3342;background:#181e2a;gap:12px}
@@ -28,10 +28,10 @@ kbd{font-size:11px;color:#b0bdd0}
 </style>
 </head>
 <body>
-<header><div><h1>STL-studio <small>· experimentverkstad</small></h1></div><div class="buttons"><button id="addDemo">+ Exempel</button><button class="primary" id="openBtn">+ Öppna STL</button></div></header>
+<header><div><h1>3D-studio <small>· experimentverkstad</small></h1></div><div class="buttons"><button id="addDemo">+ Exempel</button><button class="primary" id="openBtn">+ Öppna STL / GLB</button></div></header>
 <main>
 <div id="stage"><div id="canvas"></div><div id="drop"></div>
-<div id="empty"><strong>Din 3D-scen</strong>Öppna en eller flera STL-filer, eller börja med en exempelform.</div>
+<div id="empty"><strong>Din 3D-scen</strong>Öppna STL- eller GLB-filer, eller börja med en exempelform.</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="overlay"><button id="fit">Visa allt</button><button id="gridBtn">Rutnät: på</button><button id="resetCam">Återställ kamera</button></div>
 </div>
@@ -46,7 +46,7 @@ kbd{font-size:11px;color:#b0bdd0}
 </select>
 <label for="color">Färg</label><input id="color" type="color" value="#75a8f5">
 <label for="roughness">Ytjämnhet <output id="roughVal"></output></label><input id="roughness" type="range" min="0" max="1" step=".02" value=".6">
-<p class="muted" style="font-size:12px">Flytta, rotera och skala med handtagen i scenen. STL har normalt inga måttenheter; vi antar millimeter.</p>
+<p class="muted" style="font-size:12px">Flytta, rotera och skala med handtagen i scenen. STL antas vara i millimeter, GLB i meter. GLB behåller sina ursprungliga material.</p>
 </section>
 <section><h2>Scen</h2><label for="bg">Bakgrund</label><select id="bg"><option value="dark">Mörk</option><option value="light">Ljus</option></select>
 <div class="buttons" style="margin-top:10px"><button id="pickBg">Välj bakgrundsbild</button><button id="clearBg" disabled>Ta bort bild</button></div>
@@ -57,7 +57,7 @@ kbd{font-size:11px;color:#b0bdd0}
 <div class="muted" style="font-size:12px;line-height:1.6">Allt körs lokalt i din webbläsare. Filerna laddas inte upp. Plexiglas är en förenklad visuell simulering – prova gärna flera material!</div>
 </aside>
 </main>
-<input type="file" id="fileInput" accept=".stl" multiple hidden>
+<input type="file" id="fileInput" accept=".stl,.glb" multiple hidden>
 <input type="file" id="bgInput" accept="image/png,image/jpeg,image/webp" hidden>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script type="module">
@@ -65,6 +65,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const $=id=>document.getElementById(id),stage=$('stage'),host=$('canvas');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#121824');
 const camera=new THREE.PerspectiveCamera(45,1,.01,50000);camera.position.set(125,100,170);
@@ -78,7 +79,7 @@ const grid=new THREE.GridHelper(300,30,0x556279,0x334054);scene.add(grid);
 const transform=new TransformControls(camera,renderer.domElement);transform.setRotationSnap(Math.PI/12);scene.add(transform.getHelper());transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
 let bgImage=null,bgTexture=null;
 const bgCanvas=document.createElement('canvas'),bgCtx=bgCanvas.getContext('2d');
-const loader=new STLLoader(),items=[];let selected=null;const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const loader=new STLLoader(),gltfLoader=new GLTFLoader(),items=[];let selected=null;const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function notify(msg){$('toast').textContent=msg;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('toast').textContent='',5500)}
 function material(type,color='#75a8f5',rough=null){
  const params={color,side:THREE.DoubleSide};
@@ -95,28 +96,82 @@ function createMesh(geometry,name,type='matte'){
  const center=new THREE.Vector3();geometry.boundingBox.getCenter(center);geometry.translate(-center.x,-center.y,-center.z);
  geometry.computeBoundingBox();
  const mesh=new THREE.Mesh(geometry,material(type,defaults[type]));mesh.position.set(center.x,center.y,center.z);
- mesh.userData={name,type};scene.add(mesh);items.push(mesh);choose(mesh);refresh();fitAll();return mesh;
+ mesh.userData={name,type,format:'stl'};scene.add(mesh);items.push(mesh);choose(mesh);refresh();fitAll();return mesh;
 }
-function choose(mesh){selected=mesh;transform.detach();if(mesh&&document.querySelector('[data-tool].active'))transform.attach(mesh);$('editor').classList.toggle('hidden',!mesh);$('deleteBtn').disabled=!mesh;$('duplicateBtn').disabled=!mesh;
- if(mesh){$('material').value=mesh.userData.type;$('color').value='#'+mesh.material.color.getHexString();$('roughness').value=mesh.material.roughness;$('roughVal').textContent=Number(mesh.material.roughness).toFixed(2)}
- refresh();}
+function choose(mesh){
+ selected=mesh;transform.detach();
+ if(mesh&&document.querySelector('[data-tool].active'))transform.attach(mesh);
+ $('editor').classList.toggle('hidden',!mesh);$('deleteBtn').disabled=!mesh;$('duplicateBtn').disabled=!mesh;
+ const editable=!!mesh&&mesh.userData.format!=='glb';
+ for(const id of ['material','color','roughness'])$(id).disabled=!editable;
+ if(editable){
+  $('material').value=mesh.userData.type;
+  $('color').value='#'+mesh.material.color.getHexString();
+  $('roughness').value=mesh.material.roughness;
+  $('roughVal').textContent=Number(mesh.material.roughness).toFixed(2);
+ }else $('roughVal').textContent='';
+ refresh();
+}
 function refresh(){const list=$('objects');list.replaceChildren();if(!items.length){list.textContent='Inga objekt ännu.';$('empty').classList.remove('hidden');return}
  $('empty').classList.add('hidden');items.forEach((mesh,i)=>{const b=document.createElement('button');b.className='obj'+(mesh===selected?' active':'');b.textContent=(i+1)+'. '+mesh.userData.name;b.title=mesh.userData.name;b.onclick=()=>choose(mesh);list.appendChild(b)})}
 function fitAll(){if(!items.length)return;const box=new THREE.Box3();items.forEach(m=>box.expandByObject(m));const sphere=box.getBoundingSphere(new THREE.Sphere());const r=Math.max(2,sphere.radius);orbit.target.copy(sphere.center);camera.position.copy(sphere.center).add(new THREE.Vector3(r*1.8,r*1.3,r*2.2));camera.near=Math.max(.001,r/1000);camera.far=Math.max(1000,r*100);camera.updateProjectionMatrix();orbit.update()}
 function render(){requestAnimationFrame(render);orbit.update();renderer.render(scene,camera)}render();
 function resize(){const w=host.clientWidth,h=host.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(bgImage)updateBackground()}}
 new ResizeObserver(resize).observe(host);resize();
-async function loadFiles(files){for(const file of files){if(!file.name.toLowerCase().endsWith('.stl')){notify('Endast STL-filer stöds ännu.');continue}
- try{const buffer=await file.arrayBuffer();const geo=loader.parse(buffer);if(!geo.attributes.position?.count)throw Error('Tom eller ogiltig STL');createMesh(geo,file.name);notify('Öppnade '+file.name)}catch(e){console.error(e);notify('Kunde inte läsa '+file.name)}}}
+async function loadFiles(files){
+ for(const file of files){
+  const ext=file.name.toLowerCase().split('.').pop();
+  if(ext!=='stl'&&ext!=='glb'){notify('Välj en STL- eller GLB-fil.');continue}
+  try{
+   const buffer=await file.arrayBuffer();
+   if(ext==='stl'){
+    const geo=loader.parse(buffer);
+    if(!geo.attributes.position?.count)throw Error('Tom eller ogiltig STL');
+    createMesh(geo,file.name);
+   }else{
+    const gltf=await gltfLoader.parseAsync(buffer,'');
+    const model=gltf.scene;
+    const bounds=new THREE.Box3().setFromObject(model);
+    if(bounds.isEmpty())throw Error('Tom GLB-modell');
+    const center=bounds.getCenter(new THREE.Vector3());
+    const root=new THREE.Group();
+    root.name=file.name;root.userData={name:file.name,format:'glb'};
+    model.position.sub(center);
+    root.position.copy(center);
+    root.add(model);scene.add(root);items.push(root);choose(root);fitAll();
+   }
+   notify('Öppnade '+file.name);
+  }catch(e){console.error(e);notify('Kunde inte läsa '+file.name)}
+ }
+}
 $('openBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=e=>{loadFiles(e.target.files);e.target.value=''};
 let dragDepth=0;stage.addEventListener('dragenter',e=>{e.preventDefault();dragDepth++;stage.classList.add('drag')});
 stage.addEventListener('dragover',e=>e.preventDefault());stage.addEventListener('dragleave',e=>{e.preventDefault();if(--dragDepth<=0){dragDepth=0;stage.classList.remove('drag')}});
 stage.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;stage.classList.remove('drag');loadFiles(e.dataTransfer.files)});
 $('addDemo').onclick=()=>{const g=new THREE.TorusKnotGeometry(22,7,90,12,2,3);const m=createMesh(g,'Exempelform');m.position.y=30;fitAll()};
-$('deleteBtn').onclick=()=>{if(!selected)return;const m=selected;choose(null);items.splice(items.indexOf(m),1);scene.remove(m);m.geometry.dispose();m.material.dispose();refresh();fitAll()};
-$('duplicateBtn').onclick=()=>{if(!selected)return;const original=selected;const m=new THREE.Mesh(original.geometry.clone(),original.material.clone());m.position.copy(original.position).add(new THREE.Vector3(12,0,12));m.rotation.copy(original.rotation);m.scale.copy(original.scale);m.userData={...original.userData,name:original.userData.name+' (kopia)'};scene.add(m);items.push(m);choose(m);fitAll()};
-function updateMaterial(){if(!selected)return;const type=$('material').value,color=$('color').value,rough=Number($('roughness').value);selected.material.dispose();selected.material=material(type,color,rough);selected.userData.type=type;$('roughVal').textContent=rough.toFixed(2)}
-$('material').onchange=()=>{if(!selected)return;const type=$('material').value;$('color').value=defaults[type];$('roughness').value=type==='clear'?.12:type==='smoke'?.23:type==='frost'?.55:type==='metal'?.23:type==='gloss'?.17:.72;updateMaterial()};
+function disposeObject(object){
+ object.traverse(child=>{
+  if(child.geometry)child.geometry.dispose();
+  if(child.material)for(const mat of (Array.isArray(child.material)?child.material:[child.material]))mat.dispose();
+ });
+}
+$('deleteBtn').onclick=()=>{
+ if(!selected)return;const m=selected;choose(null);
+ items.splice(items.indexOf(m),1);scene.remove(m);disposeObject(m);refresh();fitAll();
+};
+$('duplicateBtn').onclick=()=>{
+ if(!selected)return;
+ const original=selected,m=original.clone(true);
+ m.traverse(node=>{
+  if(node.geometry)node.geometry=node.geometry.clone();
+  if(node.material)node.material=Array.isArray(node.material)?node.material.map(x=>x.clone()):node.material.clone();
+ });
+ m.position.copy(original.position).add(new THREE.Vector3(original.userData.format==='glb'?1:12,0,original.userData.format==='glb'?1:12));
+ m.userData={...original.userData,name:original.userData.name+' (kopia)'};
+ scene.add(m);items.push(m);choose(m);fitAll();
+};
+function updateMaterial(){if(!selected||selected.userData.format==='glb')return;const type=$('material').value,color=$('color').value,rough=Number($('roughness').value);selected.material.dispose();selected.material=material(type,color,rough);selected.userData.type=type;$('roughVal').textContent=rough.toFixed(2)}
+$('material').onchange=()=>{if(!selected||selected.userData.format==='glb')return;const type=$('material').value;$('color').value=defaults[type];$('roughness').value=type==='clear'?.12:type==='smoke'?.23:type==='frost'?.55:type==='metal'?.23:type==='gloss'?.17:.72;updateMaterial()};
 $('color').oninput=updateMaterial;$('roughness').oninput=updateMaterial;
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const wasActive=b.classList.contains('active');document.querySelectorAll('[data-tool]').forEach(x=>x.classList.remove('active'));if(wasActive){transform.detach();return}b.classList.add('active');transform.setMode(b.dataset.tool);if(selected)transform.attach(selected)});
 $('fit').onclick=fitAll;$('resetCam').onclick=()=>{orbit.target.set(0,0,0);camera.position.set(125,100,170);orbit.update()};
@@ -152,9 +207,9 @@ $('bgInput').onchange=e=>{
 };
 $('bg').onchange=e=>{if(bgImage)clearBackground();else scene.background=new THREE.Color(e.target.value==='light'?'#dde4ed':'#121824')};
 $('light').oninput=e=>{key.intensity=Number(e.target.value)};
-$('shot').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='stl-studio.png';a.href=renderer.domElement.toDataURL('image/png');a.click()};
-renderer.domElement.addEventListener('pointerup',e=>{if(transform.dragging)return;const bounds=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-bounds.left)/bounds.width*2-1,-(e.clientY-bounds.top)/bounds.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(items,false)[0];if(hit)choose(hit.object)});
+$('shot').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='3d-studio.png';a.href=renderer.domElement.toDataURL('image/png');a.click()};
+renderer.domElement.addEventListener('pointerup',e=>{if(transform.dragging)return;const bounds=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-bounds.left)/bounds.width*2-1,-(e.clientY-bounds.top)/bounds.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(items,true)[0];if(hit){let object=hit.object;while(object&&!items.includes(object))object=object.parent;if(object)choose(object)}});
 window.addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(document.activeElement.tagName))return;if(e.key==='Escape')choose(null);if(e.key==='Delete'&&selected)$('deleteBtn').click()});
-notify('Tips: lägg till en exempelform eller öppna en STL-fil.');
+notify('Tips: lägg till en exempelform eller öppna en STL- eller GLB-fil.');
 </script>
 </body></html>

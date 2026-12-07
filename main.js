@@ -17,7 +17,7 @@ scene.add(new THREE.HemisphereLight(0xe2efff,0x3e485e,2));
 const key=new THREE.DirectionalLight(0xffffff,2);key.position.set(80,150,100);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9ebeff,.8);fill.position.set(-100,50,-80);scene.add(fill);
 const grid=new THREE.GridHelper(.3,30,0x556279,0x334054);scene.add(grid);
-const transform=new TransformControls(camera,renderer.domElement);transform.setRotationSnap(Math.PI/12);scene.add(transform.getHelper());transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
+const transform=new TransformControls(camera,renderer.domElement);transform.setRotationSnap(Math.PI/12);const transformHelper=transform.getHelper();scene.add(transformHelper);transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
 let bgImage=null,bgTexture=null;
 const bgCanvas=document.createElement('canvas'),bgCtx=bgCanvas.getContext('2d');
 const items=[];let selected=null;const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
@@ -34,8 +34,10 @@ function createMesh(geometry,name,type='matte'){
 let axesVisible=true;
 function syncTransform(){
  const active=document.querySelector('[data-tool].active');
- transform.detach();transform.enabled=axesVisible;
- if(axesVisible&&selected&&active){transform.setMode(active.dataset.tool);transform.attach(selected);}
+ const show=!!(axesVisible&&selected&&active);
+ if(show){transform.setMode(active.dataset.tool);transform.attach(selected);}else{transform.detach();}
+ transform.enabled=show;
+ transformHelper.visible=show;
  orbit.enabled=true;
 }
 function choose(mesh){

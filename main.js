@@ -31,9 +31,15 @@ function createMesh(geometry,name,type='matte'){
  const mesh=new THREE.Mesh(geometry,material(type,defaults[type]));mesh.position.set(center.x,center.y,center.z);
  mesh.userData={name,type,format:'stl'};scene.add(mesh);items.push(mesh);choose(mesh);refresh();fitAll();return mesh;
 }
+let axesVisible=true;
+function syncTransform(){
+ const active=document.querySelector('[data-tool].active');
+ transform.detach();transform.enabled=axesVisible;
+ if(axesVisible&&selected&&active){transform.setMode(active.dataset.tool);transform.attach(selected);}
+ orbit.enabled=true;
+}
 function choose(mesh){
- selected=mesh;transform.detach();
- if(mesh&&document.querySelector('[data-tool].active'))transform.attach(mesh);
+ selected=mesh;syncTransform();
  $('editor').classList.toggle('hidden',!mesh);$('deleteBtn').disabled=!mesh;$('duplicateBtn').disabled=!mesh;
  const editable=!!mesh&&mesh.userData.format!=='glb';
  for(const id of ['material','color','roughness'])$(id).disabled=!editable;
@@ -83,8 +89,9 @@ $('duplicateBtn').onclick=()=>{
 function updateMaterial(){if(!selected||selected.userData.format==='glb')return;const type=$('material').value,color=$('color').value,rough=Number($('roughness').value);const map=selected.material.map;selected.material.dispose();selected.material=material(type,color,rough);selected.material.map=map;selected.userData.type=type;$('roughVal').textContent=rough.toFixed(2)}
 $('material').onchange=()=>{if(!selected||selected.userData.format==='glb')return;const type=$('material').value;if(!selected.material.map)$('color').value=defaults[type];$('roughness').value=type==='clear'?.12:type==='smoke'?.23:type==='frost'?.55:type==='metal'?.23:type==='gloss'?.17:.72;updateMaterial()};
 $('color').oninput=updateMaterial;$('roughness').oninput=updateMaterial;
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const wasActive=b.classList.contains('active');document.querySelectorAll('[data-tool]').forEach(x=>x.classList.remove('active'));if(wasActive){transform.detach();return}b.classList.add('active');transform.setMode(b.dataset.tool);if(selected)transform.attach(selected)});
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const wasActive=b.classList.contains('active');document.querySelectorAll('[data-tool]').forEach(x=>x.classList.remove('active'));if(!wasActive)b.classList.add('active');syncTransform()});
 $('fit').onclick=fitAll;$('resetCam').onclick=()=>{orbit.target.set(0,0,0);camera.position.set(.125,.1,.17);orbit.update()};
+$('axesBtn').onclick=()=>{axesVisible=!axesVisible;$('axesBtn').textContent='Koordinatpilar: '+(axesVisible?'på':'av');$('axesBtn').setAttribute('aria-pressed',String(axesVisible));syncTransform()};
 $('gridBtn').onclick=()=>{grid.visible=!grid.visible;$('gridBtn').textContent='Rutnät: '+(grid.visible?'på':'av')};
 // A background is a separate scene texture; the renderer includes it in PNG exports.
 function updateBackground(){

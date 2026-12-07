@@ -5,3 +5,7 @@ Importera STL och GLB, placera objekt, redigera STL-material och exportera valt 
 Scenens enhet är meter. Välj STL-enhet före import (standard mm) och vid STL-export. GLB/glTF använder meter. Exporten kan centreras horisontellt och placeras på marknivå utan att ändra originalscenen. STL saknar material och texturer. glTF-export bäddar in resurser i JSON-filen. Animationer exporteras inte.
 
 Starta med en lokal HTTP-server eller GitHub Pages. Three.js 0.180.0 laddas från jsDelivr.
+
+## Texturer
+
+Välj ett STL-objekt och en PNG-, JPG- eller WebP-bild. Boxprojektion, planär projektion längs tre axlar och cylindrisk projektion runt lokal Y-axel skapar UV-koordinater. Upprepning, rotation och förskjutning kan ändras individuellt. Bilder över 4096 pixlar skalas ned. GLB/glTF bäddar in bilden; STL sparar inte texturer. Importerade GLB-material lämnas oförändrade.

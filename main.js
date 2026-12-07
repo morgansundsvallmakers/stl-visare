@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {loadFiles} from './import.js';
+import {createTextureEditor} from './textures.js';
 import {material,defaults} from './materials.js';
 import {exportModels,placeAtGround} from './export.js';
 
@@ -21,6 +22,7 @@ let bgImage=null,bgTexture=null;
 const bgCanvas=document.createElement('canvas'),bgCtx=bgCanvas.getContext('2d');
 const items=[];let selected=null;const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function notify(msg){$('toast').textContent=msg;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('toast').textContent='',5500)}
+const textureEditor=createTextureEditor({getSelected:()=>selected,notify,isPresent:mesh=>items.includes(mesh),onColor:()=>{$('color').value='#ffffff'}});
 function createMesh(geometry,name,type='matte'){
  geometry.computeVertexNormals();geometry.computeBoundingBox();
  // Center STL geometry around its own pivot; position the item separately in the scene.
@@ -41,6 +43,7 @@ function choose(mesh){
   $('roughness').value=mesh.material.roughness;
   $('roughVal').textContent=Number(mesh.material.roughness).toFixed(2);
  }else $('roughVal').textContent='';
+ textureEditor.sync(mesh);
  refresh();
 }
 function refresh(){ $('exportBtn').disabled=!items.length||($('exportScope').value==='selected'&&!selected); $('groundBtn').disabled=!selected;const list=$('objects');list.replaceChildren();if(!items.length){list.textContent='Inga objekt ännu.';$('empty').classList.remove('hidden');return}
@@ -58,7 +61,7 @@ $('addDemo').onclick=()=>{const g=new THREE.TorusKnotGeometry(.022,.007,90,12,2,
 function disposeObject(object){
  object.traverse(child=>{
   if(child.geometry)child.geometry.dispose();
-  if(child.material)for(const mat of (Array.isArray(child.material)?child.material:[child.material]))mat.dispose();
+  if(child.material)for(const mat of (Array.isArray(child.material)?child.material:[child.material])){if(child.userData.textureSettings&&mat.map)mat.map.dispose();mat.dispose();}
  });
 }
 $('deleteBtn').onclick=()=>{
@@ -73,10 +76,11 @@ $('duplicateBtn').onclick=()=>{
   if(node.material)node.material=Array.isArray(node.material)?node.material.map(x=>x.clone()):node.material.clone();
  });
  m.position.copy(original.position).add(new THREE.Vector3(.012,0,.012));
- m.userData={...original.userData,name:original.userData.name+' (kopia)'};
+ m.userData={...m.userData,name:original.userData.name+' (kopia)'};
+ if(m.userData.textureSettings&&m.material.map)m.material.map=m.material.map.clone();
  scene.add(m);items.push(m);choose(m);fitAll();
 };
-function updateMaterial(){if(!selected||selected.userData.format==='glb')return;const type=$('material').value,color=$('color').value,rough=Number($('roughness').value);selected.material.dispose();selected.material=material(type,color,rough);selected.userData.type=type;$('roughVal').textContent=rough.toFixed(2)}
+function updateMaterial(){if(!selected||selected.userData.format==='glb')return;const type=$('material').value,color=$('color').value,rough=Number($('roughness').value);const map=selected.material.map;selected.material.dispose();selected.material=material(type,color,rough);selected.material.map=map;selected.userData.type=type;$('roughVal').textContent=rough.toFixed(2)}
 $('material').onchange=()=>{if(!selected||selected.userData.format==='glb')return;const type=$('material').value;$('color').value=defaults[type];$('roughness').value=type==='clear'?.12:type==='smoke'?.23:type==='frost'?.55:type==='metal'?.23:type==='gloss'?.17:.72;updateMaterial()};
 $('color').oninput=updateMaterial;$('roughness').oninput=updateMaterial;
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const wasActive=b.classList.contains('active');document.querySelectorAll('[data-tool]').forEach(x=>x.classList.remove('active'));if(wasActive){transform.detach();return}b.classList.add('active');transform.setMode(b.dataset.tool);if(selected)transform.attach(selected)});

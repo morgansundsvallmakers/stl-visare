@@ -24,6 +24,17 @@
 </select>
 <label for="color">Färg</label><input id="color" type="color" value="#75a8f5">
 <label for="roughness">Ytjämnhet <output id="roughVal"></output></label><input id="roughness" type="range" min="0" max="1" step=".02" value=".6">
+<div id="texturePanel">
+<h2 style="margin-top:18px">Textur</h2>
+<div class="buttons"><button id="pickTexture">Välj bild</button><button id="removeTexture" disabled>Ta bort</button></div>
+<p id="textureName" class="muted" style="font-size:12px">Ingen textur vald.</p>
+<div id="textureSettings" class="hidden">
+<label for="projection">Projektion</label><select id="projection"><option value="box">Box (sex sidor)</option><option value="planar-z">Planär – framifrån (XY)</option><option value="planar-y">Planär – ovanifrån (XZ)</option><option value="planar-x">Planär – från sidan (ZY)</option><option value="cylinder">Cylindrisk (Y-axel)</option></select>
+<label for="repeatU">Upprepning U / V</label><div class="row"><input id="repeatU" aria-label="Upprepning U" type="number" min=".01" max="100" step=".1" value="1"><input id="repeatV" aria-label="Upprepning V" type="number" min=".01" max="100" step=".1" value="1"></div>
+<label for="textureAngle">Rotation (grader)</label><input id="textureAngle" type="number" step="5" value="0">
+<label for="offsetU">Förskjutning U / V</label><div class="row"><input id="offsetU" aria-label="Förskjutning U" type="number" step=".1" value="0"><input id="offsetV" aria-label="Förskjutning V" type="number" step=".1" value="0"></div>
+<p class="muted" style="font-size:12px">Projektionen följer objektets lokala axlar. Vit materialfärg visar bilden utan färgton.</p>
+</div></div>
 <div class="buttons"><button id="groundBtn" disabled>Placera vid marknivå</button></div><p class="muted" style="font-size:12px">Flytta, rotera och skala med handtagen i scenen. Scenen använder meter. Välj STL-filens måttenhet före import. GLB behåller sina ursprungliga material.</p>
 </section>
 <section><h2>Exportera 3D-modell</h2>
@@ -43,6 +54,7 @@
 </aside>
 </main>
 <input type="file" id="fileInput" accept=".stl,.glb" multiple hidden>
+<input type="file" id="textureInput" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="bgInput" accept="image/png,image/jpeg,image/webp" hidden>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script type="module" src="./main.js"></script>

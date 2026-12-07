@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 export function material(type,color='#75a8f5',rough=null){
  const params={color,side:THREE.DoubleSide};
  if(type==='clear'||type==='smoke'||type==='frost'){

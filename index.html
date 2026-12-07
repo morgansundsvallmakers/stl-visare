@@ -30,6 +30,8 @@
 <p id="textureName" class="muted" style="font-size:12px">Ingen textur vald.</p>
 <div id="textureSettings" class="hidden">
 <label for="projection">Projektion</label><select id="projection"><option value="box">Box (sex sidor)</option><option value="planar-z">Planär – framifrån (XY)</option><option value="planar-y">Planär – ovanifrån (XZ)</option><option value="planar-x">Planär – från sidan (ZY)</option><option value="cylinder">Cylindrisk (Y-axel)</option></select>
+<label for="textureSize">Texturbildens bredd (mm)</label><input id="textureSize" type="number" min=".1" max="100000" step="1" value="100">
+<p class="muted" style="font-size:12px">Samma skala på alla ytor, vid objektets ursprungliga storlek. Bildens proportioner bevaras.</p>
 <label for="repeatU">Upprepning U / V</label><div class="row"><input id="repeatU" aria-label="Upprepning U" type="number" min=".01" max="100" step=".1" value="1"><input id="repeatV" aria-label="Upprepning V" type="number" min=".01" max="100" step=".1" value="1"></div>
 <label for="textureAngle">Rotation (grader)</label><input id="textureAngle" type="number" step="5" value="0">
 <label for="offsetU">Förskjutning U / V</label><div class="row"><input id="offsetU" aria-label="Förskjutning U" type="number" step=".1" value="0"><input id="offsetV" aria-label="Förskjutning V" type="number" step=".1" value="0"></div>

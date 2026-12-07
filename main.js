@@ -81,7 +81,7 @@ $('duplicateBtn').onclick=()=>{
  scene.add(m);items.push(m);choose(m);fitAll();
 };
 function updateMaterial(){if(!selected||selected.userData.format==='glb')return;const type=$('material').value,color=$('color').value,rough=Number($('roughness').value);const map=selected.material.map;selected.material.dispose();selected.material=material(type,color,rough);selected.material.map=map;selected.userData.type=type;$('roughVal').textContent=rough.toFixed(2)}
-$('material').onchange=()=>{if(!selected||selected.userData.format==='glb')return;const type=$('material').value;$('color').value=defaults[type];$('roughness').value=type==='clear'?.12:type==='smoke'?.23:type==='frost'?.55:type==='metal'?.23:type==='gloss'?.17:.72;updateMaterial()};
+$('material').onchange=()=>{if(!selected||selected.userData.format==='glb')return;const type=$('material').value;if(!selected.material.map)$('color').value=defaults[type];$('roughness').value=type==='clear'?.12:type==='smoke'?.23:type==='frost'?.55:type==='metal'?.23:type==='gloss'?.17:.72;updateMaterial()};
 $('color').oninput=updateMaterial;$('roughness').oninput=updateMaterial;
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const wasActive=b.classList.contains('active');document.querySelectorAll('[data-tool]').forEach(x=>x.classList.remove('active'));if(wasActive){transform.detach();return}b.classList.add('active');transform.setMode(b.dataset.tool);if(selected)transform.attach(selected)});
 $('fit').onclick=fitAll;$('resetCam').onclick=()=>{orbit.target.set(0,0,0);camera.position.set(.125,.1,.17);orbit.update()};

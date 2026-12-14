@@ -13,7 +13,7 @@ export async function loadFiles(files,{createMesh,addGLB,notify,stlUnit}){
     const geo=loader.parse(buffer);
     geo.scale(unitFactor(stlUnit),unitFactor(stlUnit),unitFactor(stlUnit));
     if(!geo.attributes.position?.count)throw Error('Tom eller ogiltig STL');
-    createMesh(geo,file.name);
+    createMesh(geo,file.name,'matte',{file,unit:stlUnit});
    }else{
     const gltf=await gltfLoader.parseAsync(buffer,'');
     const model=gltf.scene;
@@ -24,7 +24,7 @@ export async function loadFiles(files,{createMesh,addGLB,notify,stlUnit}){
     root.name=file.name;root.userData={name:file.name,format:'glb'};
     model.position.sub(center);
     root.position.copy(center);
-    root.add(model);addGLB(root);
+    root.add(model);addGLB(root,{file,unit:stlUnit});
    }
    notify('Öppnade '+file.name);
   }catch(e){console.error(e);notify('Kunde inte läsa '+file.name)}

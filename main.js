@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
-import {loadFiles} from './import.js';
+import {loadFiles} from './import.js?v=2';
 import {createTextureEditor} from './textures.js';
 import {material,defaults} from './materials.js';
 import {exportModels,placeAtGround} from './export.js';
@@ -20,16 +20,17 @@ const grid=new THREE.GridHelper(.3,30,0x556279,0x334054);scene.add(grid);
 const transform=new TransformControls(camera,renderer.domElement);transform.setRotationSnap(Math.PI/12);const transformHelper=transform.getHelper();scene.add(transformHelper);transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
 let bgImage=null,bgTexture=null;
 const bgCanvas=document.createElement('canvas'),bgCtx=bgCanvas.getContext('2d');
+const sources=new WeakMap();
 const items=[];let selected=null;const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function notify(msg){$('toast').textContent=msg;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('toast').textContent='',5500)}
 const textureEditor=createTextureEditor({getSelected:()=>selected,notify,isPresent:mesh=>items.includes(mesh),onColor:()=>{$('color').value='#ffffff'}});
-function createMesh(geometry,name,type='matte'){
+function createMesh(geometry,name,type='matte',source=null){
  geometry.computeVertexNormals();geometry.computeBoundingBox();
  // Center STL geometry around its own pivot; position the item separately in the scene.
  const center=new THREE.Vector3();geometry.boundingBox.getCenter(center);geometry.translate(-center.x,-center.y,-center.z);
  geometry.computeBoundingBox();
  const mesh=new THREE.Mesh(geometry,material(type,defaults[type]));mesh.position.set(center.x,center.y,center.z);
- mesh.userData={name,type,format:'stl'};scene.add(mesh);items.push(mesh);choose(mesh);refresh();fitAll();return mesh;
+ mesh.userData={name,type,format:'stl'};scene.add(mesh);items.push(mesh);if(source)sources.set(mesh,source);choose(mesh);refresh();fitAll();return mesh;
 }
 let axesVisible=true;
 function syncTransform(){
@@ -42,6 +43,7 @@ function syncTransform(){
 }
 function choose(mesh){
  selected=mesh;syncTransform();
+ window.dispatchEvent(new CustomEvent('optimizer-selection',{detail:mesh?sources.get(mesh)||null:null}));
  $('editor').classList.toggle('hidden',!mesh);$('deleteBtn').disabled=!mesh;$('duplicateBtn').disabled=!mesh;
  const editable=!!mesh&&mesh.userData.format!=='glb';
  for(const id of ['material','color','roughness'])$(id).disabled=!editable;
@@ -60,7 +62,7 @@ function fitAll(){if(!items.length)return;const box=new THREE.Box3();items.forEa
 function render(){requestAnimationFrame(render);orbit.update();renderer.render(scene,camera)}render();
 function resize(){const w=host.clientWidth,h=host.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(bgImage)updateBackground()}}
 new ResizeObserver(resize).observe(host);resize();
-const importFiles=files=>loadFiles(files,{createMesh,addGLB:root=>{scene.add(root);items.push(root);choose(root);fitAll()},notify,stlUnit:$('importUnit').value});
+const importFiles=files=>loadFiles(Array.from(files),{createMesh,addGLB:(root,source)=>{scene.add(root);items.push(root);if(source)sources.set(root,source);choose(root);fitAll()},notify,stlUnit:$('importUnit').value});
 $('openBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 let dragDepth=0;stage.addEventListener('dragenter',e=>{e.preventDefault();dragDepth++;stage.classList.add('drag')});
 stage.addEventListener('dragover',e=>e.preventDefault());stage.addEventListener('dragleave',e=>{e.preventDefault();if(--dragDepth<=0){dragDepth=0;stage.classList.remove('drag')}});
@@ -86,7 +88,7 @@ $('duplicateBtn').onclick=()=>{
  m.position.copy(original.position).add(new THREE.Vector3(.012,0,.012));
  m.userData={...m.userData,name:original.userData.name+' (kopia)'};
  if(m.userData.textureSettings&&m.material.map)m.material.map=m.material.map.clone();
- scene.add(m);items.push(m);choose(m);fitAll();
+ scene.add(m);items.push(m);if(sources.has(original))sources.set(m,sources.get(original));choose(m);fitAll();
 };
 function updateMaterial(){if(!selected||selected.userData.format==='glb')return;const type=$('material').value,color=$('color').value,rough=Number($('roughness').value);const map=selected.material.map;selected.material.dispose();selected.material=material(type,color,rough);selected.material.map=map;selected.userData.type=type;$('roughVal').textContent=rough.toFixed(2)}
 $('material').onchange=()=>{if(!selected||selected.userData.format==='glb')return;const type=$('material').value;if(!selected.material.map)$('color').value=defaults[type];$('roughness').value=type==='clear'?.12:type==='smoke'?.23:type==='frost'?.55:type==='metal'?.23:type==='gloss'?.17:.72;updateMaterial()};

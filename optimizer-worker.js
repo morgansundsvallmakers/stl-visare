@@ -1,6 +1,6 @@
 import {Document,WebIO} from 'https://esm.sh/@gltf-transform/core@4.1.1';
-import {ALL_EXTENSIONS} from 'https://esm.sh/@gltf-transform/extensions@4.1.1';
-import {simplify} from 'https://esm.sh/@gltf-transform/functions@4.1.1';
+import {ALL_EXTENSIONS} from 'https://esm.sh/@gltf-transform/extensions@4.1.1?deps=@gltf-transform/core@4.1.1';
+import {simplify} from 'https://esm.sh/@gltf-transform/functions@4.1.1?deps=@gltf-transform/core@4.1.1,@gltf-transform/extensions@4.1.1';
 import {MeshoptSimplifier,MeshoptDecoder} from 'https://esm.sh/meshoptimizer@0.22.0';
 import {STLLoader} from 'https://esm.sh/three@0.180.0/examples/jsm/loaders/STLLoader.js';
 const io=new WebIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
@@ -61,5 +61,5 @@ self.onmessage=async({data:m})=>{
    const result=stats(doc),bytes=await io.writeBinary(doc);
    self.postMessage({type:'result',stats:result,buffer:bytes.buffer,bytes:bytes.byteLength},[bytes.buffer]);
   }
- }catch(e){self.postMessage({type:'error',message:e.message||String(e)});}
+ }catch(e){self.postMessage({type:'error',message:e.message||String(e),stack:e.stack});}
 };

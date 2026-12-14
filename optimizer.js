@@ -25,7 +25,7 @@ async function load(f,sourceUnit='mm'){
  unit=sourceUnit;active=true;buttons();status('Analyserar '+f.name+' ('+mb(f.size)+')…');
  const g=generation;
  try{
-  worker=new Worker(new URL('./optimizer-worker.js',import.meta.url),{type:'module'});
+  worker=new Worker(new URL('./optimizer-worker.js?v=3',import.meta.url),{type:'module'});
   worker.onerror=e=>{if(g!==generation)return;stop();status('Workern kunde inte starta: '+(e.message||'kontrollera nätanslutning och webbläsarstöd'));};
   worker.onmessage=({data:m})=>{
    if(g!==generation)return;
@@ -33,7 +33,7 @@ async function load(f,sourceUnit='mm'){
    active=false;
    if(m.type==='analysis'){ready=true;report('optBefore','Original',m.stats,m.bytes);status('Analys klar.');}
    if(m.type==='result'){result=new File([m.buffer],file.name.replace(/\.[^.]+$/,'')+'-optimerad.glb',{type:'model/gltf-binary'});report('optAfter','Optimerad',m.stats,m.bytes);status('Optimering klar.');}
-   if(m.type==='error')status('Fel: '+m.message);
+   if(m.type==='error'){console.error(m.stack||m.message);status('Fel: '+m.message);}
    buttons();
   };
   const buffer=await f.arrayBuffer();if(g!==generation)return;worker.postMessage({type:'load',buffer,name:f.name,unit},[buffer]);
